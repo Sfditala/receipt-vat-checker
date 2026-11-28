@@ -48,16 +48,9 @@ That rule is why the tests can be split in two. The model's job is a reading tes
 
 ## The workflow
 
-```
-A · every receipt
-  Gmail (label: receipts, image attached) ─┐
-  Run demo (20 receipts from this repo) ───┴→ Config → Collect receipts → Read receipt (AI)
-     → Read past receipts → Check receipts → Save to sheet → Build reply → Reply to sender
+<img src="assets/workflow.png" alt="The workflow in n8n. Top: Run demo or Receipt email (Gmail) → Config → Collect receipts → Read receipt (AI) → Read past receipts → Check receipts → Save to sheet → Build reply → Reply to sender. Bottom: 1st of the month or Send report now → Config (report) → Read all receipts → Build monthly report → Make PDF → Download PDF → Email the accountant." width="100%">
 
-B · monthly
-  1st of the month 08:00 / Send report now → Read all receipts → Build monthly report
-     → Make PDF → Email the accountant
-```
+Top: every receipt, from an email with the `receipts` label or from the demo. Bottom: the monthly report. *Read receipt (AI)* is the only model call; *Check receipts* is where every number is checked.
 
 **Stack:** n8n · Claude Haiku for reading, on n8n's free AI credits · PDF.co for the PDF, also on the free credits · Google Sheets · Gmail. The VAT rate (16% Jordan, 15% Saudi Arabia), the tolerance (10 fils) and the tax-number format are in the *Config* node.
 
