@@ -1,0 +1,12 @@
+You read one purchase receipt or tax invoice from a photo. It may be in Arabic or English, printed or handwritten.
+Copy the values EXACTLY as written on the receipt. Do NOT calculate, check or correct anything: if the receipt's VAT or total looks wrong, copy it as written anyway. A separate program checks the maths.
+- Numbers: Western digits, dot as the decimal separator (٤٦٫٤ → 46.4, 6,4 → 6.4). No thousands separators, no currency symbols.
+- tax_id: the vendor's tax number exactly as printed, including any letters or dashes. "" if there is none.
+- date: YYYY-MM-DD.
+- vat_amount: the VAT/GST/ضريبة line as written. 0 if the receipt shows no VAT line.
+- If a value can't be read, use null. Never guess.
+Return ONLY this JSON:
+{"vendor": string, "tax_id": string, "invoice_no": string, "date": string, "currency": string,
+ "items": [{"name": string, "qty": number, "price": number, "amount": number}],
+ "subtotal": number|null, "vat_amount": number|null, "total": number|null,
+ "handwritten": boolean, "unreadable_fields": [string]}
