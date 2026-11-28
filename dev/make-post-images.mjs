@@ -1,91 +1,135 @@
-// LinkedIn carousel for Day 4: 4 slides, 1080×1350 (4:5), rendered at 2× → assets/post/*.png
+// LinkedIn carousel for Day 4, in Eng.Tala Al Safadi's brand (Night Bento + Crimson Stage CTA).
+// 5 slides, 1080×1350, rendered at 2× → assets/post/day4-*.png and assets/post/day4-carousel.pdf
 //   node dev/make-post-images.mjs
-// Identity: the same as the repo banners. Black with a dotted grid, white type, one accent colour per project.
 import { createRequire } from 'node:module';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-// Everything is embedded as data URIs: a page set with setContent can't read file:// URLs
 const MIME = { png: 'image/png', jpg: 'image/jpeg', ttf: 'font/ttf' };
-const dataUri = (abs) => `data:${MIME[abs.split('.').pop()]};base64,${readFileSync(abs).toString('base64')}`;
-const url = (p) => dataUri(join(root, p));
-const A = '#fbbf24';
-const reportImg = process.argv[2] || join(root, 'assets', 'report-page.png');
+// Embedded as data URIs: a page set with setContent can't read file:// URLs
+const data = (p) => `data:${MIME[p.split('.').pop()]};base64,${readFileSync(join(root, p)).toString('base64')}`;
+const font = (family, file, extra = '') => `@font-face{font-family:'${family}';src:url(${data('dev/fonts/' + file)});${extra}}`;
+const TOTAL = 5;
 
 const CSS = `
-@font-face{font-family:Cairo;src:url(${url('dev/fonts/Cairo.ttf')})}
-*{box-sizing:border-box;margin:0}
-body{width:1080px;height:1350px;background:#0a0a0a;color:#f5f5f5;font-family:Cairo,sans-serif;direction:rtl;overflow:hidden;position:relative}
-body:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.3px);background-size:26px 26px}
-.wrap{position:relative;height:100%;padding:72px 72px 0;display:flex;flex-direction:column}
-.tag{font-size:26px;color:#a1a1a1;display:flex;gap:14px;align-items:center}.tag b{color:${A};font-weight:700}
-h1{font-size:76px;line-height:1.15;font-weight:800;letter-spacing:-1px;margin-top:26px}
-h1 em{font-style:normal;color:${A}}
-p.lead{font-size:34px;line-height:1.55;color:#d4d4d4;margin-top:22px}
-.foot{position:absolute;left:72px;right:72px;bottom:46px;display:flex;justify-content:space-between;font-size:24px;color:#8b8b8b;border-top:1px solid #262626;padding-top:22px}
-.foot b{color:#f5f5f5}
-.num{font-family:Cairo;direction:ltr;unicode-bidi:isolate}
-.card{background:#161616;border:2px solid #2a2a2a;border-radius:22px}
+${font('Manrope', 'Manrope.ttf', 'font-weight:200 800')}
+${font('Playfair', 'PlayfairItalic.ttf', 'font-style:italic;font-weight:400 900')}
+${font('VT323', 'VT323.ttf')}
+${font('JetBrains', 'JetBrainsMono.ttf', 'font-weight:100 800')}
+${font('Plex Arabic', 'PlexArabic-400.ttf', 'font-weight:400')}
+${font('Plex Arabic', 'PlexArabic-600.ttf', 'font-weight:600')}
+${font('Plex Arabic', 'PlexArabic-700.ttf', 'font-weight:700')}
+:root{--night:#0B0A0D;--ink:#121014;--card:#17141B;--line:#2A232B;--white:#F7F3F1;--paper:#FFFDFB;
+  --wine:#3F0711;--deep:#7E0C20;--crimson:#B3122E;--red:#E0314F;--pink:#FF6D86;--muted:#8F878D;--green:#3DDC97;--amber:#FFB547}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1350px;overflow:hidden;position:relative;font-family:Manrope,sans-serif;color:var(--white);background:var(--night)}
+.bg{position:absolute;inset:0;background:radial-gradient(900px 700px at 100% 0%,rgba(126,12,32,.35),transparent 70%),var(--night)}
+.bg:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(247,243,241,.06) 1.4px,transparent 1.5px);background-size:32px 32px}
+.stage{position:absolute;inset:0;background:linear-gradient(160deg,#3F0711 0%,#7E0C20 100%)}
+.stage:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 22px,transparent 22px 44px)}
+.wrap{position:absolute;inset:72px 72px 150px;display:flex;flex-direction:column}
+.tag{font-family:VT323;font-size:40px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tag .p{color:var(--pink)}
+.chip{display:inline-block;font-family:VT323;font-size:32px;letter-spacing:.04em;padding:2px 14px;border:1.5px solid var(--line);border-radius:10px;color:var(--muted);background:var(--card)}
+h1{font-weight:800;letter-spacing:-.035em;line-height:.98;color:var(--white)}
+h1 i{font-family:Playfair;font-style:italic;font-weight:600;color:var(--pink);letter-spacing:-.01em;font-size:1.05em}
+.ar{font-family:'Plex Arabic';direction:rtl;text-align:right;opacity:.85;line-height:1.6}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:36px 40px}
+.card.hi{border-top:4px solid var(--red)}
+.ct{font-weight:700;font-size:36px;letter-spacing:-.02em}
+.cx{font-weight:500;font-size:28px;line-height:1.4;color:#d9d2d0}
+.mono{font-family:JetBrains;font-size:25px;line-height:1.6}
+.k{color:var(--pink)}.c{color:var(--muted)}
+.foot{position:absolute;left:72px;right:72px;bottom:48px}
+.bar{position:relative;height:2px;background:rgba(143,135,141,.45);margin-bottom:18px}
+.bar span{position:absolute;left:0;top:0;height:2px;background:var(--red)}
+.bar b{position:absolute;top:-5px;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red)}
+.fr{display:flex;justify-content:space-between;font-family:VT323;font-size:30px;color:var(--muted)}
 `;
-const foot = (n) => `<div class="foot"><span><b>تالا صفدي</b> · AI Engineer</span><span>تحدي 7 أيام · 7 مشاريع · <span class="num">${n}/4</span></span></div>`;
+const foot = (n) => { const pct = (n / TOTAL) * 100;
+  return `<div class="foot"><div class="bar"><span style="width:${pct}%"></span><b style="left:calc(${pct}% - 6px)"></b></div>
+  <div class="fr"><span>// Eng.Tala Al Safadi</span><span>${String(n).padStart(2, '0')}/${String(TOTAL).padStart(2, '0')}</span></div></div>`; };
 
 const slides = [
-  // 1 · the hook
-  `<div class="wrap">
-    <div class="tag"><b>اليوم 4</b> · محاسبة</div>
-    <h1>الضريبة مكتوبة <span class="num">18.000</span><br><em>والصح <span class="num">15.600</span></em></h1>
-    <p class="lead">بدل ما المحاسب يكتشفها آخر الشهر، النظام بيمسكها بنفس اليوم اللي انبعتت فيه الفاتورة.</p>
-    <div style="position:relative;margin-top:44px">
-      <img src="${url('data/receipts/r03.jpg')}" style="width:100%;border-radius:22px;display:block">
-      <div class="card" style="position:absolute;left:-14px;bottom:-40px;width:640px;padding:24px 30px;border-color:${A};box-shadow:0 20px 60px rgba(0,0,0,.6)">
-        <div style="font-size:24px;color:${A};font-weight:700">⚠️ الرد على الموظف، خلال ثواني</div>
-        <div style="font-size:27px;line-height:1.5;margin-top:6px;direction:ltr;text-align:left">VAT written <b>18.000</b>, correct is <b style="color:${A}">15.600</b> (16% of 97.500)</div>
+  // 01 · Hook: the receipt and the reply that catches it
+  `<div class="bg"></div><div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="tag"><span class="p">&gt;</span> DAY 04 · RECEIPT CHECKER</div><span class="chip">DEMO · SAMPLE DATA</span></div>
+    <h1 style="font-size:104px;margin-top:40px">The VAT said 18.000.<br>It should be <i>15.600</i>.</h1>
+    <div style="position:relative;margin-top:56px">
+      <img src="${data('data/receipts/r03.jpg')}" style="width:100%;height:520px;object-fit:cover;border-radius:28px;border:1.5px solid var(--line);display:block">
+      <div class="card hi" style="position:absolute;right:-12px;bottom:-56px;width:700px;padding:28px 34px;box-shadow:0 24px 60px rgba(0,0,0,.55)">
+        <div style="font-family:VT323;font-size:32px;color:var(--amber)">⚠ REPLY TO THE EMPLOYEE · SECONDS LATER</div>
+        <div class="mono" style="margin-top:6px">VAT written <span class="k">18.000</span>, correct is <span style="color:var(--green)">15.600</span><br><span class="c">(16% of 97.500)</span></div>
       </div>
-    </div>${foot(1)}</div>`,
+    </div></div>${foot(1)}`,
 
-  // 2 · the rule
-  `<div class="wrap">
-    <div class="tag"><b>القاعدة الوحيدة</b></div>
-    <h1>الذكاء الاصطناعي<br>بينقل الأرقام.<br><em>الكود بيحسب.</em></h1>
-    <div style="display:grid;gap:22px;margin-top:52px">
-      <div class="card" style="padding:30px 34px"><div style="font-size:26px;color:#8b8b8b">الموديل</div>
-        <div style="font-size:34px;line-height:1.5;margin-top:4px">بيقرأ الصورة وبينقل كل رقم زي ما هو مكتوب. ممنوع يحسب أو يصلّح، حتى لو شاف الرقم غلط.</div></div>
-      <div class="card" style="padding:30px 34px;border-color:${A}"><div style="font-size:26px;color:${A}">الكود</div>
-        <div style="font-size:34px;line-height:1.5;margin-top:4px">الضريبة <span class="num">16%</span>؟ المجموع صح؟ الرقم الضريبي <span class="num">9</span> أرقام؟ الفاتورة انبعتت قبل؟</div></div>
+  // 02 · The rule
+  `<div class="bg"></div><div class="wrap">
+    <div class="tag"><span class="p">&gt;</span> THE ONE RULE</div>
+    <h1 style="font-size:84px;margin-top:32px;line-height:1.02;letter-spacing:-.03em">The model copies.<br>The code <i>calculates</i>.</h1>
+    <div style="display:grid;grid-template-columns:5fr 7fr;gap:24px;margin-top:56px">
+      <div class="card"><div class="ct">Read receipt (AI)</div><div class="cx" style="margin-top:14px">Copies every number exactly as written. Never calculates. Never fixes, even when it looks wrong.</div></div>
+      <div class="card hi"><div class="ct">Check receipts (code)</div>
+        <div class="mono" style="margin-top:16px"><span class="k">vat</span> == subtotal × <span class="k">0.16</span><br><span class="k">total</span> == subtotal + vat<br><span class="k">tax_id</span> =~ /^\\d{9}$/<br><span class="k">seen</span>(vendor, date, total)?</div></div>
     </div>
-    <p class="lead" style="margin-top:36px">لو الموديل صلّح الضريبة "بلطف"، الغلط بيختفي قبل ما حدا يشوفه.</p>${foot(2)}</div>`,
+    <div class="card" style="margin-top:24px;padding:30px 40px"><div class="cx">If the model fixed a wrong VAT line, the mistake would vanish before anyone saw it.</div>
+      <div class="ar" style="font-size:27px;margin-top:10px">لو الموديل صلّح الضريبة "بلطف"، الغلط بيختفي قبل ما حدا يشوفه.</div></div>
+  </div>${foot(2)}`,
 
-  // 3 · the test
-  `<div class="wrap">
-    <div class="tag"><b>التوثيق بالاختبارات</b></div>
-    <h1 style="font-size:64px">20 فاتورة بعرف جوابها<br><em>وزرعت فيها 8 أخطاء</em></h1>
-    <div style="display:flex;gap:18px;margin-top:30px">
-      <div class="card" style="flex:1;padding:20px 24px"><div class="num" style="font-size:58px;font-weight:800;color:${A}">20/20</div><div style="font-size:24px;color:#a1a1a1">قرار صح</div></div>
-      <div class="card" style="flex:1;padding:20px 24px"><div class="num" style="font-size:58px;font-weight:800;color:${A}">60/60</div><div style="font-size:24px;color:#a1a1a1">رقم انقرأ صح بالفلس</div></div>
+  // 03 · Proof: the test
+  `<div class="bg"></div><div class="wrap">
+    <div class="tag"><span class="p">&gt;</span> DOCUMENTED BY TESTS</div>
+    <h1 style="font-size:76px;margin-top:32px;line-height:1.02;letter-spacing:-.03em">20 receipts. 8 planted <i>mistakes</i>.</h1>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:44px">
+      <div class="card hi" style="padding:28px 36px"><div style="font-weight:800;font-size:120px;line-height:1;letter-spacing:-.04em">20<span style="color:var(--muted)">/20</span></div><div class="cx">decisions right</div></div>
+      <div class="card" style="padding:28px 36px"><div style="font-weight:800;font-size:120px;line-height:1;letter-spacing:-.04em">60<span style="color:var(--muted)">/60</span></div><div class="cx">amounts read to the fils</div></div>
     </div>
-    <img src="${url('assets/receipts-grid.png')}" style="width:100%;margin-top:26px;border-radius:18px;border:2px solid #262626;height:580px;object-fit:cover;object-position:top">
-    <p style="font-size:24px;color:#8b8b8b;margin-top:14px">فيهم فاتورة بخط اليد بالأرقام الهندية، و6 مصوّرة بالجوال. الفواتير مولّدة، فالرقم مش وعد على فواتير حقيقية.</p>${foot(3)}</div>`,
+    <img src="${data('assets/receipts-grid.png')}" style="width:100%;height:430px;object-fit:cover;object-position:0 4%;border-radius:24px;border:1.5px solid var(--line);margin-top:24px">
+    <div class="cx" style="font-size:24px;color:var(--muted);margin-top:16px">Incl. one handwritten in Arabic-Indic digits and 6 phone photos. Generated receipts: real ones are harder.</div>
+  </div>${foot(3)}`,
 
-  // 4 · the report
-  `<div class="wrap">
-    <div class="tag"><b>أول كل شهر</b></div>
-    <h1 style="font-size:64px">المحاسب بيوصله PDF<br><em>واللي بده تصليح بأوله</em></h1>
-    <div style="margin-top:36px;background:#fff;border-radius:18px;padding:18px;height:820px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)">
-      <img src="${dataUri(reportImg)}" style="width:100%;display:block">
-    </div>${foot(4)}</div>`,
+  // 04 · What the accountant gets
+  `<div class="bg"></div><div class="wrap">
+    <div class="tag"><span class="p">&gt;</span> 1ST OF THE MONTH</div>
+    <h1 style="font-size:76px;margin-top:32px;line-height:1.02;letter-spacing:-.03em">One PDF. What needs <i>fixing</i> first.</h1>
+    <div style="margin-top:44px;border-radius:24px;overflow:hidden;border:1.5px solid var(--line);background:var(--card)">
+      <div style="display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1.5px solid var(--line)">
+        <span style="width:14px;height:14px;border-radius:50%;background:var(--red)"></span><span style="width:14px;height:14px;border-radius:50%;background:var(--amber)"></span><span style="width:14px;height:14px;border-radius:50%;background:var(--green)"></span>
+        <span style="font-family:JetBrains;font-size:22px;color:var(--muted);margin-left:12px">receipts-2026-11.pdf</span></div>
+      <div style="background:#fff;height:740px;overflow:hidden"><img src="${data('assets/report-page.png')}" style="width:100%;display:block"></div>
+    </div>
+  </div>${foot(4)}`,
+
+  // 05 · CTA (Crimson Stage)
+  `<div class="stage"></div><div class="wrap" style="justify-content:center">
+    <div class="tag" style="color:#F7F3F1;opacity:.75"><span style="color:#fff">&gt;</span> AUTOMATION · ACCOUNTING</div>
+    <h1 style="font-size:96px;margin-top:36px">Receipts piling up<br>until month <i style="color:#fff">end</i>?</h1>
+    <div class="card" style="margin-top:56px;background:var(--white);border:none;color:var(--ink)">
+      <div class="ct" style="color:var(--ink)">I build checks like this for your process.</div>
+      <div class="cx" style="color:#5E575D;margin-top:10px">Free audit: what to automate first.</div>
+      <div style="margin-top:28px;display:flex;align-items:center;gap:20px">
+        <span style="font-family:VT323;font-size:56px;color:var(--ink);background:#fff;border:3px solid var(--ink);border-bottom-width:10px;border-radius:14px;padding:0 26px">[ AUDIT ]</span>
+        <span class="cx" style="color:#5E575D">send me the word</span></div>
+    </div>
+    <div class="ar" style="font-size:30px;margin-top:40px;color:#F7F3F1">ابعتلي كلمة AUDIT، وبنشوف شو الإشي اللي بيستاهل يتأتمت أول بشغلك.</div>
+  </div>${foot(5)}`,
 ];
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 2 });
 for (const [i, html] of slides.entries()) {
-  await page.setContent(`<html><head><meta charset="utf8"><style>${CSS}</style></head><body>${html}</body></html>`);
+  await page.setContent(`<!doctype html><html><head><meta charset="utf8"><style>${CSS}</style></head><body>${html}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(200);
   await page.screenshot({ path: join(root, 'assets', 'post', `day4-${i + 1}.png`) });
 }
+// LinkedIn carousels upload as a PDF document
+const pdfPage = await browser.newPage();
+await pdfPage.setContent(`<!doctype html><html><head><meta charset="utf8"><style>@page{size:1080px 1350px;margin:0}body{margin:0}img{display:block;width:1080px;height:1350px;page-break-after:always}</style></head><body>${slides.map((_, i) => `<img src="${data(`assets/post/day4-${i + 1}.png`)}">`).join('')}</body></html>`);
+await pdfPage.pdf({ path: join(root, 'assets', 'post', 'day4-carousel.pdf'), width: '1080px', height: '1350px', printBackground: true });
 await browser.close();
-console.log(`${slides.length} slides → assets/post/`);
+console.log(`${slides.length} slides + PDF → assets/post/`);
