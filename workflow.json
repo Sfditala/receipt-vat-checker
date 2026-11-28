@@ -1,0 +1,825 @@
+{
+  "name": "D4 · receipt-vat-checker",
+  "nodes": [
+    {
+      "id": "d37edbce-dd74-3345-0ec2-2f7219463a28",
+      "name": "Note · Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -572
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 4,
+        "content": "## ⚙️ Before the first run · قبل أول تشغيل\n1. **Config** + **Config (report)** ← `sheet_id`, `sheet_tab`, `accountant_email`, VAT rate and tax-number format\n2. **Receipt email** + **Reply to sender** + **Email the accountant** ← Gmail OAuth2\n3. **Read past receipts** + **Save to sheet** + **Read all receipts** ← Google Sheets OAuth2\n4. **Read receipt (AI)** + **Make PDF** ← on n8n Cloud pick **n8n free credits**\n5. In Gmail, make a label `receipts`. Emails with that label and an image attachment are read.\n\n▶ **Run demo (20 receipts)** downloads the demo receipts from the repo. **Send report now** builds the PDF."
+      }
+    },
+    {
+      "id": "2b23f5cb-c047-4b8c-7745-9857c9dd09ec",
+      "name": "Receipt email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "label:receipts has:attachment",
+          "readStatus": "unread"
+        },
+        "options": {
+          "downloadAttachments": true,
+          "dataPropertyAttachmentsPrefixName": "attachment_"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "d959d230-44ec-b3cf-c955-ada44b09dfa9",
+      "name": "Run demo (20 receipts)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7def4cf9-b782-e4e4-4aa0-4dc361a985d4",
+      "name": "Download demo receipts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        220
+      ],
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/Sfditala/receipt-vat-checker/main/data/demo-receipts.zip",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "19ddf311-22e5-7909-8207-6d9c63edc9ab",
+      "name": "Unzip demo receipts",
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        220
+      ],
+      "parameters": {
+        "operation": "decompress",
+        "binaryPropertyName": "data",
+        "outputPrefix": "file_"
+      }
+    },
+    {
+      "id": "c19c4871-beb6-bef3-0eed-ae5d6ff27bdc",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        110
+      ],
+      "parameters": {
+        "jsCode": "// ============================================================\n//  ⚙️ CONFIG: the only node you need to edit\n// ============================================================\nreturn [{\n  json: {\n    company: 'Ufuq Marketing',\n\n    // Tax rules, checked in code (never by the model)\n    country: 'Jordan',\n    vat_rate: 0.16,              // Jordan GST 16% · Saudi Arabia: 0.15\n    currency: 'JOD',\n    tolerance: 0.010,            // 10 fils: rounding on the receipt is allowed up to this\n    tax_id_pattern: '^\\\\d{9}$',  // what a valid vendor tax number looks like here\n\n    // Sheet (tab name as shown at the bottom of the sheet)\n    sheet_id: 'YOUR_GOOGLE_SHEET_ID',\n    sheet_tab: 'Untitled',\n\n    // Monthly report goes to\n    accountant_email: 'accountant@example.com',\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "22dc82a9-360e-92fc-c7f2-6cb39e2536fe",
+      "name": "Collect receipts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        110
+      ],
+      "parameters": {
+        "jsCode": "// One item per receipt image, from an email (live) or from the demo ZIP.\n// Each item keeps who sent it, so the reply goes back to the right person.\nconst out = [];\nconst IMG = /\\.(jpe?g|png|webp|heic)$/i;\nif ($('Receipt email').isExecuted) {\n  for (const mail of $('Receipt email').all()) {\n    const from = String(mail.json.from?.value?.[0]?.address || mail.json.from || '').trim();\n    for (const [key, bin] of Object.entries(mail.binary || {})) {\n      if (!String(bin.mimeType).startsWith('image/') && !IMG.test(bin.fileName || '')) continue;\n      out.push({ json: { file: bin.fileName || key, source: 'email', from, subject: mail.json.subject || '',\n        message_id: mail.json.id, thread_id: mail.json.threadId }, binary: { data: bin } });\n    }\n  }\n} else {\n  const z = $('Unzip demo receipts').first();\n  for (const [, bin] of Object.entries(z.binary || {}).sort((a, b) => (a[1].fileName > b[1].fileName ? 1 : -1))) {\n    if (!IMG.test(bin.fileName || '')) continue;\n    out.push({ json: { file: bin.fileName, source: 'demo', from: '', subject: '' }, binary: { data: bin } });\n  }\n}\nif (!out.length) throw new Error('No receipt image found');\nreturn out;\n"
+      }
+    },
+    {
+      "id": "a2daae30-4df6-97db-fa02-3535c4bf4616",
+      "name": "Read receipt (AI)",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        110
+      ],
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "text": "You read one purchase receipt or tax invoice from a photo. It may be in Arabic or English, printed or handwritten.\nCopy the values EXACTLY as written on the receipt. Do NOT calculate, check or correct anything: if the receipt's VAT or total looks wrong, copy it as written anyway. A separate program checks the maths.\n- Numbers: Western digits, dot as the decimal separator (٤٦٫٤ → 46.4, 6,4 → 6.4). No thousands separators, no currency symbols.\n- tax_id: the vendor's tax number exactly as printed, including any letters or dashes. \"\" if there is none.\n- date: YYYY-MM-DD.\n- vat_amount: the VAT/GST/ضريبة line as written. 0 if the receipt shows no VAT line.\n- If a value can't be read, use null. Never guess.\nReturn ONLY this JSON:\n{\"vendor\": string, \"tax_id\": string, \"invoice_no\": string, \"date\": string, \"currency\": string,\n \"items\": [{\"name\": string, \"qty\": number, \"price\": number, \"amount\": number}],\n \"subtotal\": number|null, \"vat_amount\": number|null, \"total\": number|null,\n \"handwritten\": boolean, \"unreadable_fields\": [string]}\n",
+        "inputType": "binary",
+        "binaryPropertyName": "data",
+        "simplify": true,
+        "options": {
+          "maxTokens": 4000
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "name": "Gateway credits"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "d415f220-5c73-fdd7-e423-2cdf721bd433",
+      "name": "Read past receipts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        110
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Config').first().json.sheet_tab }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a1bda721-97c8-1ca3-d79d-1ebd2ec71475",
+      "name": "Check receipts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        110
+      ],
+      "parameters": {
+        "jsCode": "// The checks. All maths happens here, in code. The model only copied what was written.\nconst cfg = $('Config').first().json;\nconst imgs = $('Collect receipts').all();\nconst answers = $('Read receipt (AI)').all();\nconst existing = $('Read past receipts').all().map((r) => String(r.json.dup_key || '')).filter(Boolean);\nconst TAXID = new RegExp(cfg.tax_id_pattern);\nconst r3 = (n) => Math.round(n * 1000) / 1000;\nconst f3 = (n) => (n == null || Number.isNaN(n) ? '' : Number(n).toFixed(3));\nconst num = (v) => (v === null || v === undefined || v === '' ? null : Number(String(v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')));\n// Vendor names arrive spelled slightly differently from photo to photo\nconst normVendor = (s) => String(s || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^ال|\\sال/g, ' ').replace(/[^\\p{L}\\p{N}]/gu, '').toLowerCase();\n\nconst isoDate = (d) => {\n  const s = String(d || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim();\n  let m = s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/); if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return s;\n};\nconst answerText = (j) => {\n  const parts = j.content?.parts || j.candidates?.[0]?.content?.parts || (Array.isArray(j.content) ? j.content : null);\n  const t = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : (j.text ?? j.output ?? '');\n  return String(t).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n};\n\nconst seen = new Set(existing);\nconst now = $now.toFormat('yyyy-MM-dd HH:mm');\nreturn answers.map((item, i) => {\n  const src = imgs[i].json;\n  const issues = [];\n  let x = {};\n  try { const t = answerText(item.json); x = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) { issues.push('could not read the receipt'); }\n\n  x.date = isoDate(x.date);\n  const subtotal = num(x.subtotal), vat = num(x.vat_amount), total = num(x.total);\n  const items = Array.isArray(x.items) ? x.items : [];\n  const missing = [['subtotal', subtotal], ['VAT', vat], ['total', total]].filter(([, v]) => v === null || Number.isNaN(v)).map(([k]) => k);\n  if (missing.length) issues.push(`couldn't read: ${missing.join(', ')}. A person needs to check it`);\n\n  let correctVat = null;\n  if (subtotal !== null && !Number.isNaN(subtotal)) {\n    correctVat = r3(subtotal * cfg.vat_rate);\n    if (vat === 0 && correctVat > 0) issues.push(`no VAT on the receipt. ${cfg.vat_rate * 100}% of ${f3(subtotal)} is ${f3(correctVat)}`);\n    else if (vat !== null && Math.abs(vat - correctVat) > cfg.tolerance) issues.push(`VAT written ${f3(vat)}, correct is ${f3(correctVat)} (${cfg.vat_rate * 100}% of ${f3(subtotal)})`);\n    if (vat !== null && total !== null && Math.abs(subtotal + vat - total) > cfg.tolerance) issues.push(`total written ${f3(total)}, but ${f3(subtotal)} + ${f3(vat)} = ${f3(r3(subtotal + vat))}`);\n    const itemsSum = r3(items.reduce((s, it) => s + (num(it.amount) || 0), 0));\n    if (items.length && Math.abs(itemsSum - subtotal) > cfg.tolerance) issues.push(`items add up to ${f3(itemsSum)}, subtotal says ${f3(subtotal)}`);\n  }\n\n  const taxId = String(x.tax_id ?? '').trim();\n  if (!taxId) issues.push('no vendor tax number');\n  else if (!TAXID.test(taxId)) issues.push(`tax number «${taxId}» doesn't match the format (${cfg.tax_id_pattern})`);\n\n  // Duplicate: same vendor, same date, same total. Checked against the sheet and this batch.\n  const dupKey = total !== null && x.date ? `${normVendor(x.vendor)}|${x.date}|${f3(total)}` : '';\n  if (dupKey && seen.has(dupKey)) issues.push('duplicate: this receipt was already submitted');\n  if (dupKey) seen.add(dupKey);\n\n  return { json: {\n    received_at: now, file: src.file, source: src.source, from: src.from,\n    vendor: x.vendor || '', tax_id: taxId, invoice_no: x.invoice_no || '', date: x.date || '',\n    subtotal: f3(subtotal), vat: f3(vat), total: f3(total), correct_vat: f3(correctVat), currency: x.currency || cfg.currency,\n    handwritten: x.handwritten ? 'yes' : '', status: issues.length ? '⚠️' : '✅', issues: issues.join(' · '), dup_key: dupKey,\n    _thread_id: src.thread_id || '', _message_id: src.message_id || '',\n  } };\n});\n"
+      }
+    },
+    {
+      "id": "c7f750f3-f72a-1bb1-bd54-be4db2dc5eb8",
+      "name": "Save to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1792,
+        110
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Config').first().json.sheet_tab }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "received_at": "={{ $json.received_at }}",
+            "file": "={{ $json.file }}",
+            "source": "={{ $json.source }}",
+            "from": "={{ $json.from }}",
+            "vendor": "={{ $json.vendor }}",
+            "tax_id": "={{ $json.tax_id }}",
+            "invoice_no": "={{ $json.invoice_no }}",
+            "date": "={{ $json.date }}",
+            "subtotal": "={{ $json.subtotal }}",
+            "vat": "={{ $json.vat }}",
+            "total": "={{ $json.total }}",
+            "correct_vat": "={{ $json.correct_vat }}",
+            "currency": "={{ $json.currency }}",
+            "handwritten": "={{ $json.handwritten }}",
+            "status": "={{ $json.status }}",
+            "issues": "={{ $json.issues }}",
+            "dup_key": "={{ $json.dup_key }}"
+          },
+          "schema": [
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file",
+              "displayName": "file",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from",
+              "displayName": "from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tax_id",
+              "displayName": "tax_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_no",
+              "displayName": "invoice_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subtotal",
+              "displayName": "subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat",
+              "displayName": "vat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "correct_vat",
+              "displayName": "correct_vat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handwritten",
+              "displayName": "handwritten",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issues",
+              "displayName": "issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dup_key",
+              "displayName": "dup_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "630c310d-7540-0aba-e343-49d800c18820",
+      "name": "Build reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        110
+      ],
+      "parameters": {
+        "jsCode": "// Live only: one reply per email, listing every receipt that was in it.\nconst rows = $('Check receipts').all().map((r) => r.json).filter((r) => r.source === 'email' && r._message_id);\nconst esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));\nconst byMsg = {};\nfor (const r of rows) (byMsg[r._message_id] ??= []).push(r);\nreturn Object.entries(byMsg).map(([messageId, list]) => {\n  const bad = list.filter((r) => r.status === '⚠️');\n  const lines = list.map((r) => r.status === '✅'\n    ? `<li>✅ <b>${esc(r.vendor)}</b> · ${esc(r.date)} · ${esc(r.total)} ${esc(r.currency)}: all checks passed.</li>`\n    : `<li>⚠️ <b>${esc(r.vendor || r.file)}</b> · ${esc(r.date)} · ${esc(r.total)} ${esc(r.currency)}<br>${esc(r.issues).split(' · ').join('<br>')}</li>`).join('');\n  const html = `<div dir=\"auto\" style=\"font-family:Tahoma,Arial,sans-serif;font-size:15px;line-height:1.7;color:#1f2937\">\n<p>${bad.length ? `${bad.length} of ${list.length} receipt(s) need attention. Please check with the vendor before it goes to accounts.` : `Received. ${list.length} receipt(s), all checks passed.`}</p>\n<ul style=\"padding-inline-start:18px\">${lines}</ul>\n<p style=\"color:#6b7280;font-size:13px\">Checked automatically: VAT rate, totals, tax number format and duplicates. Logged in the receipts sheet.</p></div>`;\n  return { json: { messageId, html } };\n});\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "06b1b1c9-05c3-1c31-3aec-313b8f7f2251",
+      "name": "Reply to sender",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2240,
+        110
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "reply",
+        "messageId": "={{ $json.messageId }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "969b0e0d-38b6-090b-bcd3-31f71d6f0764",
+      "name": "1st of the month 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        572
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 1,
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "93765689-91bb-4477-809f-bae16ba3d7a2",
+      "name": "Send report now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        792
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "89550f19-1af3-0197-cab4-6f8853efda4e",
+      "name": "Config (report)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        682
+      ],
+      "parameters": {
+        "jsCode": "// ============================================================\n//  ⚙️ CONFIG: the only node you need to edit\n// ============================================================\nreturn [{\n  json: {\n    company: 'Ufuq Marketing',\n\n    // Tax rules, checked in code (never by the model)\n    country: 'Jordan',\n    vat_rate: 0.16,              // Jordan GST 16% · Saudi Arabia: 0.15\n    currency: 'JOD',\n    tolerance: 0.010,            // 10 fils: rounding on the receipt is allowed up to this\n    tax_id_pattern: '^\\\\d{9}$',  // what a valid vendor tax number looks like here\n\n    // Sheet (tab name as shown at the bottom of the sheet)\n    sheet_id: 'YOUR_GOOGLE_SHEET_ID',\n    sheet_tab: 'Untitled',\n\n    // Monthly report goes to\n    accountant_email: 'accountant@example.com',\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "3bb8bb54-02be-8a57-0569-844a1efe811c",
+      "name": "Read all receipts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        682
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config (report)').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Config (report)').first().json.sheet_tab }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "2801f7fe-ecb8-b6e9-e950-436010215aa1",
+      "name": "Build monthly report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        682
+      ],
+      "parameters": {
+        "jsCode": "// First of the month: last month's receipts as one report for the accountant (HTML → PDF).\nconst cfg = $('Config (report)').first().json;\nconst all = $('Read all receipts').all().map((r) => r.json).filter((r) => r.date);\nconst esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));\n// The demo button reports the month with the most receipts; the schedule reports last month\nconst month = $('Send report now').isExecuted\n  ? Object.entries(all.reduce((m, r) => ((m[r.date.slice(0, 7)] = (m[r.date.slice(0, 7)] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0]?.[0]\n  : $now.minus({ months: 1 }).toFormat('yyyy-MM');\nconst rows = all.filter((r) => String(r.date).startsWith(month));\nif (!rows.length) return [];\nconst n = (v) => Number(v) || 0;\nconst ok = rows.filter((r) => r.status === '✅');\nconst bad = rows.filter((r) => r.status !== '✅');\nconst sum = (list, k) => list.reduce((s, r) => s + n(r[k]), 0).toFixed(3);\nconst tr = (r) => `<tr class=\"${r.status === '✅' ? '' : 'w'}\"><td>${esc(r.date)}</td><td><bdi>${esc(r.vendor)}</bdi></td><td>${esc(r.tax_id)}</td><td class=\"n\">${esc(r.subtotal)}</td><td class=\"n\">${esc(r.vat)}</td><td class=\"n\">${esc(r.total)}</td><td>${r.status}</td></tr>`;\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"><style>\nbody{font-family:Arial,Tahoma,sans-serif;color:#1f2937;font-size:12px;margin:0}\nh1{font-size:20px;margin:0 0 4px}.sub{color:#6b7280;margin-bottom:16px}\n.k{display:flex;gap:10px;margin:12px 0 18px}.k div{flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:10px}.k b{display:block;font-size:18px}\ntable{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:start}th{background:#f3f4f6}\n.n{text-align:end;font-variant-numeric:tabular-nums}tr.w td{background:#fff7ed}h2{font-size:14px;margin:18px 0 6px}li{margin-bottom:4px}\n</style></head><body>\n<h1>${esc(cfg.company)} · Purchase receipts ${month}</h1>\n<div class=\"sub\">${rows.length} receipts checked automatically · VAT ${cfg.vat_rate * 100}% · ${esc(cfg.currency)}</div>\n<div class=\"k\"><div>Receipts<b>${rows.length}</b></div><div>Passed<b>${ok.length}</b></div><div>Need attention<b>${bad.length}</b></div>\n<div>VAT on passed receipts<b>${sum(ok, 'vat')}</b></div><div>Total of passed receipts<b>${sum(ok, 'total')}</b></div></div>\n${bad.length ? `<h2>Need attention before filing (${bad.length})</h2><ul>${bad.map((r) => `<li><b><bdi>${esc(r.vendor || r.file)}</bdi></b> · ${esc(r.date)} · ${esc(r.total)}: ${esc(r.issues)}</li>`).join('')}</ul>` : ''}\n<h2>All receipts</h2>\n<table><tr><th>Date</th><th>Vendor</th><th>Tax no.</th><th class=\"n\">Subtotal</th><th class=\"n\">VAT</th><th class=\"n\">Total</th><th></th></tr>\n${rows.sort((a, b) => (a.date > b.date ? 1 : -1)).map(tr).join('')}</table>\n<div class=\"sub\">Receipts marked ⚠️ are not counted in the totals above.</div></body></html>`;\nreturn [{ json: { month, html, count: rows.length, flagged: bad.length, file_name: `receipts-${month}.pdf`,\n  subject: `Purchase receipts ${month}: ${rows.length} checked, ${bad.length} need attention`, to: cfg.accountant_email } }];\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "8e902971-4d8e-2403-f1ef-8eccc82412ef",
+      "name": "Make PDF",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        682
+      ],
+      "parameters": {
+        "operation": "URL/HTML to PDF",
+        "convertType": "htmlToPDF",
+        "html": "={{ $json.html }}",
+        "advancedOptions": {
+          "name": "={{ $json.file_name }}",
+          "paperSize": "a4",
+          "margins": "12mm",
+          "printBackground": true
+        }
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "Gateway credits"
+        }
+      }
+    },
+    {
+      "id": "3637a795-3039-b9e0-3248-7832f6abecb7",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        682
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "96e7a1aa-97f8-b26d-40ac-f6f532e5e3b5",
+      "name": "Email the accountant",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1792,
+        682
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Build monthly report').first().json.to }}",
+        "subject": "={{ $('Build monthly report').first().json.subject }}",
+        "emailType": "html",
+        "message": "={{ $('Build monthly report').first().json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receipt email": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run demo (20 receipts)": {
+      "main": [
+        [
+          {
+            "node": "Download demo receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download demo receipts": {
+      "main": [
+        [
+          {
+            "node": "Unzip demo receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unzip demo receipts": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Collect receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect receipts": {
+      "main": [
+        [
+          {
+            "node": "Read receipt (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read receipt (AI)": {
+      "main": [
+        [
+          {
+            "node": "Read past receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read past receipts": {
+      "main": [
+        [
+          {
+            "node": "Check receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check receipts": {
+      "main": [
+        [
+          {
+            "node": "Save to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to sheet": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reply": {
+      "main": [
+        [
+          {
+            "node": "Reply to sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1st of the month 08:00": {
+      "main": [
+        [
+          {
+            "node": "Config (report)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send report now": {
+      "main": [
+        [
+          {
+            "node": "Config (report)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (report)": {
+      "main": [
+        [
+          {
+            "node": "Read all receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read all receipts": {
+      "main": [
+        [
+          {
+            "node": "Build monthly report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build monthly report": {
+      "main": [
+        [
+          {
+            "node": "Make PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make PDF": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Email the accountant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

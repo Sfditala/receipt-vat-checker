@@ -32,3 +32,17 @@ Run on n8n against the 20 demo receipts in [`data/receipts`](../data/receipts). 
 ## Failures and why
 - None in this run.
 
+
+## Two layers of tests
+| Layer | What it proves | How |
+|---|---|---|
+| **Rules** (offline, every push) | Given the right numbers, the code reaches the right decision for all 20 receipts | `node dev/run-local.mjs`: the checks run on the true values, no model, no network |
+| **Reading** (this report) | The model copies the numbers off the photo correctly, so the rules get the right input | A real run on n8n, scored with `node dev/score-run.mjs` |
+
+If a receipt fails, the two layers say which half broke: a wrong reading, or a wrong rule.
+
+## Limits, as far as these tests show
+- **The receipts are generated.** They are rendered from HTML, 6 of them made to look like phone photos. Real photos are blurrier, folded and cut off. 60/60 here is not a promise of 60/60 on a shoebox of real receipts.
+- **One duplicate rule:** same vendor, same date, same total. Two genuinely different purchases from the same shop, on the same day, for the same amount would be flagged. That's on purpose: a person checks it.
+- **The tax-number check is a format check** (9 digits), not a lookup in the tax authority's register. A well-formed fake number passes.
+- **Handwriting:** one receipt, read right. One is not a sample. The model also didn't mark it as handwritten (`handwritten` came back false), which no check depends on.
