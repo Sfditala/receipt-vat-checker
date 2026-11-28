@@ -18,8 +18,5 @@ return [{
 
     // Monthly report goes to
     accountant_email: 'accountant@example.com',
-
-    // Demo: 20 receipts from the repo
-    demo_zip_url: 'https://raw.githubusercontent.com/Sfditala/receipt-vat-checker/main/data/demo-receipts.zip',
   },
 }];

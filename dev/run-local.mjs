@@ -10,15 +10,23 @@ const truth = JSON.parse(readFileSync(join(here, '..', 'data', 'receipts', 'trut
 const cfg = new Function(readFileSync(join(here, 'code-nodes', '01-config.js'), 'utf8'))()[0].json;
 const { RECEIPTS } = await import('./receipts.mjs');
 
-// What a perfect reading would return, in the model's JSON shape
-const answers = RECEIPTS.map((r) => ({ json: { text: JSON.stringify({ vendor: r.vendor, tax_id: r.tax_id, invoice_no: r.no, date: r.date, currency: 'JOD',
-  items: r.items, subtotal: r.subtotal, vat_amount: r.vat, total: r.total, handwritten: r.style === 'handwritten', unreadable_fields: [] }) } }));
+// What a perfect reading would return, in the model's JSON shape. The handwritten receipt comes
+// back the way the model actually returned it in testing: Arabic-Indic digits, ٫ as the decimal point.
+const hind = (s) => String(s).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫');
+const answers = RECEIPTS.map((r) => {
+  const hw = r.style === 'handwritten';
+  const x = { vendor: r.vendor, tax_id: r.tax_id, invoice_no: r.no, currency: 'JOD', items: r.items,
+    date: hw ? hind(r.date.split('-').reverse().join('/')) : r.date,
+    subtotal: hw ? hind(r.subtotal) : r.subtotal, vat_amount: hw ? hind(r.vat) : r.vat, total: hw ? hind(r.total) : r.total,
+    handwritten: hw, unreadable_fields: [] };
+  return { json: { content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '```json\n' + JSON.stringify(x) + '\n```' }] } };
+});
 
-const nodes = { Config: [{ json: cfg }], 'Collect receipts': truth.map((t) => ({ json: { file: t.file, source: 'demo' } })), 'Read past receipts': [] };
+const nodes = { Config: [{ json: cfg }], 'Collect receipts': truth.map((t) => ({ json: { file: t.file, source: 'demo' } })), 'Read past receipts': [], 'Read receipt (AI)': answers };
 const $ = (n) => ({ first: () => nodes[n][0], all: () => nodes[n] });
 const $now = { toFormat: () => '2026-11-28 10:00' };
 const check = new Function('$', '$input', '$now', readFileSync(join(here, 'code-nodes', '03-check.js'), 'utf8'));
-const rows = check($, { all: () => answers }, $now);
+const rows = check($, { all: () => [] }, $now);
 
 const KIND = { 'flag:vat': /VAT/, 'flag:total': /total written/, 'flag:tax_id': /tax number/, 'flag:duplicate': /duplicate/ };
 let pass = 0;

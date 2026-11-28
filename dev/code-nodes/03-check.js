@@ -1,6 +1,7 @@
 // The checks. All maths happens here, in code. The model only copied what was written.
 const cfg = $('Config').first().json;
 const imgs = $('Collect receipts').all();
+const answers = $('Read receipt (AI)').all();
 const existing = $('Read past receipts').all().map((r) => String(r.json.dup_key || '')).filter(Boolean);
 const TAXID = new RegExp(cfg.tax_id_pattern);
 const r3 = (n) => Math.round(n * 1000) / 1000;
@@ -9,6 +10,12 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number(St
 // Vendor names arrive spelled slightly differently from photo to photo
 const normVendor = (s) => String(s || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^ال|\sال/g, ' ').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 
+const isoDate = (d) => {
+  const s = String(d || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/); if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return s;
+};
 const answerText = (j) => {
   const parts = j.content?.parts || j.candidates?.[0]?.content?.parts || (Array.isArray(j.content) ? j.content : null);
   const t = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : (j.text ?? j.output ?? '');
@@ -17,12 +24,13 @@ const answerText = (j) => {
 
 const seen = new Set(existing);
 const now = $now.toFormat('yyyy-MM-dd HH:mm');
-return $input.all().map((item, i) => {
+return answers.map((item, i) => {
   const src = imgs[i].json;
   const issues = [];
   let x = {};
   try { const t = answerText(item.json); x = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) { issues.push('could not read the receipt'); }
 
+  x.date = isoDate(x.date);
   const subtotal = num(x.subtotal), vat = num(x.vat_amount), total = num(x.total);
   const items = Array.isArray(x.items) ? x.items : [];
   const missing = [['subtotal', subtotal], ['VAT', vat], ['total', total]].filter(([, v]) => v === null || Number.isNaN(v)).map(([k]) => k);
