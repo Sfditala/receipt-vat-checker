@@ -1,0 +1,222 @@
+[
+ {
+  "file": "r01.jpg",
+  "vendor": "مكتبة القلم",
+  "tax_id": "104552871",
+  "date": "2026-11-02",
+  "subtotal": "25.800",
+  "vat": "4.128",
+  "total": "29.928",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r02.jpg",
+  "vendor": "محطة الريم للمحروقات",
+  "tax_id": "200118463",
+  "date": "2026-11-03",
+  "subtotal": "33.000",
+  "vat": "5.280",
+  "total": "38.280",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r03.jpg",
+  "vendor": "مطبعة النور",
+  "tax_id": "118920334",
+  "date": "2026-11-04",
+  "subtotal": "97.500",
+  "vat": "18.000",
+  "total": "115.500",
+  "status": "⚠️",
+  "issues": "VAT written 18.000, correct is 15.600 (16% of 97.500)"
+ },
+ {
+  "file": "r04.jpg",
+  "vendor": "سوبرماركت الهدى",
+  "tax_id": "301447629",
+  "date": "2026-11-05",
+  "subtotal": "24.400",
+  "vat": "3.904",
+  "total": "28.304",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r05.jpg",
+  "vendor": "شركة الأفق للاتصالات",
+  "tax_id": "20093315",
+  "date": "2026-11-06",
+  "subtotal": "50.000",
+  "vat": "8.000",
+  "total": "58.000",
+  "status": "⚠️",
+  "issues": "tax number «20093315» doesn't match the format (^\\d{9}$)"
+ },
+ {
+  "file": "r06.jpg",
+  "vendor": "مطعم سفرة",
+  "tax_id": "115603928",
+  "date": "2026-11-07",
+  "subtotal": "55.500",
+  "vat": "8.325",
+  "total": "63.825",
+  "status": "⚠️",
+  "issues": "VAT written 8.325, correct is 8.880 (16% of 55.500)"
+ },
+ {
+  "file": "r07.jpg",
+  "vendor": "تك بوينت للإلكترونيات",
+  "tax_id": "209847110",
+  "date": "2026-11-09",
+  "subtotal": "41.900",
+  "vat": "6.704",
+  "total": "48.604",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r08.jpg",
+  "vendor": "محطة الريم للمحروقات",
+  "tax_id": "200118463",
+  "date": "2026-11-03",
+  "subtotal": "33.000",
+  "vat": "5.280",
+  "total": "38.280",
+  "status": "⚠️",
+  "issues": "duplicate: this receipt was already submitted"
+ },
+ {
+  "file": "r09.jpg",
+  "vendor": "صيدلية الشفاء",
+  "tax_id": "114230867",
+  "date": "2026-11-10",
+  "subtotal": "21.000",
+  "vat": "3.360",
+  "total": "24.360",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r10.jpg",
+  "vendor": "مكتبة القلم",
+  "tax_id": "104552871",
+  "date": "2026-11-12",
+  "subtotal": "38.700",
+  "vat": "6.192",
+  "total": "50.000",
+  "status": "⚠️",
+  "issues": "total written 50.000, but 38.700 + 6.192 = 44.892"
+ },
+ {
+  "file": "r11.jpg",
+  "vendor": "كهرباء عمّان",
+  "tax_id": "100200300",
+  "date": "2026-11-13",
+  "subtotal": "78.400",
+  "vat": "12.544",
+  "total": "90.944",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r12.jpg",
+  "vendor": "Office Hub",
+  "tax_id": "TX-4471029",
+  "date": "2026-11-14",
+  "subtotal": "87.000",
+  "vat": "13.920",
+  "total": "100.920",
+  "status": "⚠️",
+  "issues": "tax number «TX-4471029» doesn't match the format (^\\d{9}$)"
+ },
+ {
+  "file": "r13.jpg",
+  "vendor": "كافيه البن",
+  "tax_id": "311908452",
+  "date": "2026-11-16",
+  "subtotal": "33.700",
+  "vat": "5.392",
+  "total": "39.092",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r14.jpg",
+  "vendor": "محل النجمة للأدوات",
+  "tax_id": "207731164",
+  "date": "2026-11-17",
+  "subtotal": "13.500",
+  "vat": "0.000",
+  "total": "13.500",
+  "status": "⚠️",
+  "issues": "no VAT on the receipt. 16% of 13.500 is 2.160"
+ },
+ {
+  "file": "r15.jpg",
+  "vendor": "ورشة أبو سامي للصيانة",
+  "tax_id": "219004517",
+  "date": "2026-11-18",
+  "subtotal": "40.000",
+  "vat": "6.400",
+  "total": "46.400",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r16.jpg",
+  "vendor": "كهرباء عمّان",
+  "tax_id": "100200300",
+  "date": "2026-11-13",
+  "subtotal": "78.400",
+  "vat": "12.544",
+  "total": "90.944",
+  "status": "⚠️",
+  "issues": "duplicate: this receipt was already submitted"
+ },
+ {
+  "file": "r17.jpg",
+  "vendor": "Print Express",
+  "tax_id": "226519083",
+  "date": "2026-11-20",
+  "subtotal": "80.000",
+  "vat": "12.800",
+  "total": "92.800",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r18.jpg",
+  "vendor": "سوبرماركت الهدى",
+  "tax_id": "301447629",
+  "date": "2026-11-22",
+  "subtotal": "24.150",
+  "vat": "3.864",
+  "total": "28.014",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r19.jpg",
+  "vendor": "تكسي الرواد",
+  "tax_id": "230417765",
+  "date": "2026-11-24",
+  "subtotal": "22.000",
+  "vat": "3.520",
+  "total": "25.520",
+  "status": "✅",
+  "issues": ""
+ },
+ {
+  "file": "r20.jpg",
+  "vendor": "مطبعة النور",
+  "tax_id": "118920334",
+  "date": "2026-11-26",
+  "subtotal": "41.000",
+  "vat": "6.560",
+  "total": "47.560",
+  "status": "✅",
+  "issues": ""
+ }
+]
