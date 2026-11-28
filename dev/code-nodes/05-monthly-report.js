@@ -12,7 +12,7 @@ const n = (v) => Number(v) || 0;
 const ok = rows.filter((r) => r.status === '✅');
 const bad = rows.filter((r) => r.status !== '✅');
 const sum = (list, k) => list.reduce((s, r) => s + n(r[k]), 0).toFixed(3);
-const tr = (r) => `<tr class="${r.status === '✅' ? '' : 'w'}"><td>${esc(r.date)}</td><td>${esc(r.vendor)}</td><td>${esc(r.tax_id)}</td><td class="n">${esc(r.subtotal)}</td><td class="n">${esc(r.vat)}</td><td class="n">${esc(r.total)}</td><td>${r.status}</td></tr>`;
+const tr = (r) => `<tr class="${r.status === '✅' ? '' : 'w'}"><td>${esc(r.date)}</td><td><bdi>${esc(r.vendor)}</bdi></td><td>${esc(r.tax_id)}</td><td class="n">${esc(r.subtotal)}</td><td class="n">${esc(r.vat)}</td><td class="n">${esc(r.total)}</td><td>${r.status}</td></tr>`;
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 body{font-family:Arial,Tahoma,sans-serif;color:#1f2937;font-size:12px;margin:0}
 h1{font-size:20px;margin:0 0 4px}.sub{color:#6b7280;margin-bottom:16px}
@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{border-bottom
 <div class="sub">${rows.length} receipts checked automatically · VAT ${cfg.vat_rate * 100}% · ${esc(cfg.currency)}</div>
 <div class="k"><div>Receipts<b>${rows.length}</b></div><div>Passed<b>${ok.length}</b></div><div>Need attention<b>${bad.length}</b></div>
 <div>VAT on passed receipts<b>${sum(ok, 'vat')}</b></div><div>Total of passed receipts<b>${sum(ok, 'total')}</b></div></div>
-${bad.length ? `<h2>Need attention before filing (${bad.length})</h2><ul>${bad.map((r) => `<li><b>${esc(r.vendor || r.file)}</b>, ${esc(r.date)}, ${esc(r.total)}: ${esc(r.issues)}</li>`).join('')}</ul>` : ''}
+${bad.length ? `<h2>Need attention before filing (${bad.length})</h2><ul>${bad.map((r) => `<li><b><bdi>${esc(r.vendor || r.file)}</bdi></b> · ${esc(r.date)} · ${esc(r.total)}: ${esc(r.issues)}</li>`).join('')}</ul>` : ''}
 <h2>All receipts</h2>
 <table><tr><th>Date</th><th>Vendor</th><th>Tax no.</th><th class="n">Subtotal</th><th class="n">VAT</th><th class="n">Total</th><th></th></tr>
 ${rows.sort((a, b) => (a.date > b.date ? 1 : -1)).map(tr).join('')}</table>
